@@ -1,0 +1,43 @@
+{
+  "name": "create-dota2-ai-mod",
+  "version": "0.1.0",
+  "description": "Scaffold a Dota 2 custom game with TypeScript (ModDota TSTL) + Cursor AI workflow (rules, skills, GDD)",
+  "bin": {
+    "create-dota2-ai-mod": "./bin/cli.js"
+  },
+  "type": "commonjs",
+  "files": [
+    "bin",
+    "lib",
+    "templates",
+    "cursor-skill",
+    "scripts",
+    "README.md"
+  ],
+  "scripts": {
+    "install-skill": "node scripts/install-skill.js",
+    "postinstall": "node scripts/install-skill.js",
+    "test:help": "node bin/cli.js --help"
+  },
+  "keywords": [
+    "dota2",
+    "modding",
+    "typescript",
+    "workshop",
+    "cursor",
+    "scaffold",
+    "tstl"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZhanYangFan/create-dota2-ai-mod.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ZhanYangFan/create-dota2-ai-mod/issues"
+  },
+  "homepage": "https://github.com/ZhanYangFan/create-dota2-ai-mod#readme"
+}

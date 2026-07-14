@@ -1,0 +1,25 @@
+---
+description: Dota 2 Mod 开发工作流规范，确保先查资料再动手
+alwaysApply: true
+---
+
+# Dota 2 Mod 开发工作流
+
+## 开发顺序
+
+1. **查陷阱**：先查 `.cursor/skills/dota2-workshop-modding/pitfalls.md`
+2. **查设计**：对照根目录 `GDD.md` / `TODO.md`
+3. **查资料**：`.cursor/skills/dota2-workshop-modding/wiki-links.md` 或 ModDota
+4. **写代码**：TypeScript 在 `src/vscripts` / `src/panorama`；KV 在 `game/scripts/npc`
+5. **编译**：保持 `npm run dev`；不要手改生成的 lua/js
+6. **查编码**：UTF-8 无 BOM（见 dota2-file-encoding）
+7. **测试**：Workshop Tools 中 launch / F9；看 VConsole
+
+## 不确定时
+
+- 先搜 Wiki / ModDota / 本仓库 pitfalls
+- **不要凭猜测修改引擎相关配置**
+
+## 新增踩坑
+
+把新结论写回 `pitfalls.md`。

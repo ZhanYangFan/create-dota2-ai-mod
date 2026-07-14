@@ -1,0 +1,131 @@
+---
+description: Dota 2 vmap file format, Tile Editor data structures, and Terrain vs PaintPath modes
+globs: tools/w3x_to_dota2/**/*.py
+alwaysApply: false
+---
+
+# Dota 2 .vmap 格式参考
+
+## DMX 结构层次
+
+```
+$prefix_element$
+CMapRootElement
+  ├── CStoredCamera (defaultcamera)
+  ├── CStoredCameras (3dcameras)
+  ├── CMapWorld (world)
+  │   ├── children[]
+  │   │   ├── CMapEntity (game entities: spawns, lights, etc.)
+  │   │   └── CMapDotaTileGrid (terrain)
+  │   │       ├── CMapTileObject[0] (radiant_basic.vmap, tileSetMapIndex=0)
+  │   │       ├── CMapTileObject[1] (dire_basic.vmap, tileSetMapIndex=1)
+  │   │       └── CDmeDotaTileGrid (layerData - 核心数据数组)
+  │   └── EditGameClassProps (worldspawn)
+  ├── CVisibilityMgr
+  ├── CMapVariableSet
+  └── CMapSelectionSet
+```
+
+## CDmeDotaTileGrid 核心数组
+
+| 数组 | 类型 | 大小 | 说明 |
+|------|------|------|------|
+| verticesHeight | int_array | (gh+1)×(gw+1) | 顶点高度级别 (0-4, -1=谷地) |
+| verticesWater | bool_array | (gh+1)×(gw+1) | 顶点是否水域 |
+| cellConfiguration | int_array | 变长 | 每 cell 2-4 组（-1 分隔），决定地形渲染 |
+| cellConfigurationByName | int_array | gw×gh | 每 cell 1 个值 |
+| edgesPath | bool_array | gw×(gh+1) + (gw+1)×gh | **关键：0=悬崖 1=台阶** |
+| edgesDestruction | bool_array | 同上 | 可破坏边 |
+| gridnavFlags | uint8_array | gw×gh | 网格导航阻挡 |
+| objectsTreeType | int_array | gw×gh | Paint Tree 类型 |
+
+## edgesPath 布局
+
+```
+总边数 = gw×(gh+1) + (gw+1)×gh
+       = 水平边数   + 垂直边数
+
+索引排列:
+  [0 .. gw×(gh+1)-1]           → 水平边 (行优先，gh+1 行，每行 gw 条)
+  [gw×(gh+1) .. total-1]       → 垂直边 (行优先，gh 行，每行 gw+1 条)
+```
+
+## Terrain 模式 vs PaintPath 模式（核心区别）
+
+这是 Dota 2 Tile Editor 中两种完全不同的高度差处理方式：
+
+### PaintPath（台阶，可通行）
+- `edgesPath = 1`
+- `cellConfiguration`: 2 组（与平地相同）`[5, 5292, -1, 18757, 18780, -1]`
+- Hammer 自动在 tileset 中查找匹配台阶模型
+- 单位可以走上走下
+
+### Terrain（悬崖，不可通行）
+- `edgesPath = 0`
+- `cellConfiguration`: 4 组，包含悬崖几何信息（朝向、形状）
+- Hammer 渲染为岩壁/悬崖
+- 单位无法通过（除非闪烁等技能）
+
+### cellConfiguration 详细格式
+
+**平地 cell（4 角高度相同）— 2 组：**
+```
+[5, 5292, -1, 18757, 18780, -1]
+```
+
+**悬崖 cell（4 角高度不同）— 4 组，按朝向编码：**
+```
+[base_type, shape_id, -1, cliff_start, cliff_mid, -1, cliff_geo, cliff_mid2, -1, cliff_trans, cliff_mid3, cliff_end, -1]
+```
+
+常见 base_type 值：
+- `12` — 主 tileset 悬崖（radiant）
+- `16` — 次 tileset 悬崖（带更多细节）
+
+常见 shape_id 值系列：
+- `5180-5231` — 不同朝向的基础形状
+- `5938-5987` — 悬崖中段变体
+- `11887-11905` — 次 tileset 形状
+- `20862-20917` — 悬崖过渡
+- `21007-21200` — 另一组过渡
+
+## CMapDotaTileGrid origin 计算
+
+```python
+ox = -(gw * 128)  # 例: gw=90 → ox=-11520
+oy = -(gh * 128)  # 例: gh=134 → oy=-17152
+oz = 128
+```
+
+## Tileset 信息
+
+- 4 个 tileset slot（通常只用前 2 个）
+- Slot 0: `maps/tilesets/radiant_basic.vmap` (Radiant 风格)
+- Slot 1: `maps/tilesets/dire_basic.vmap` (Dire 风格)
+- Slot 2-3: 空
+
+### Radiant tileset
+- Trees: none, pine_summer, deciduous_summer, deciduous_autumn, deciduous_spring, bamboo
+- Plants: none, sparse, moderate, thick
+
+### Dire tileset
+- Trees: none, mushroom_trees, dead_trees, canopy_trees, swamp_trees, mushroom_trees_canopy
+- Plants: none, sparse, moderate, thick
+
+## 必需游戏实体
+
+| 实体 | 用途 | 必需性 |
+|------|------|--------|
+| `info_player_start_goodguys` | Radiant 出生点 | **必需** |
+| `info_player_start_badguys` | Dire 出生点（PVE 可设 Disabled=1） | **必需** |
+| `ent_dota_game_events` | 游戏事件处理 | **必需** |
+| `env_global_light` | 全局光照 | 推荐 |
+| `light_environment` | 环境光/天空 | 推荐 |
+
+## DMX keyvalues2 v4 格式
+
+- 头: `<!-- dmx encoding keyvalues2 4 format vmap 40 -->`
+- 元素: `"ClassName" \n { ... }`
+- 属性: `"name" "type" "value"`
+- 数组: `"name" "type_array" \n [ ... ]`（值用逗号分隔，引号包裹）
+- 元素数组: `"name" "element_array" \n [ "ClassName" { ... } ]`

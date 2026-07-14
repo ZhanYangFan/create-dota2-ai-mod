@@ -1,0 +1,33 @@
+---
+description: Dota 2 addon 文件编码规范，防止 BOM 和格式问题导致引擎解析失败
+globs: "**/*.xml,**/*.txt,**/*.css,**/*.js,**/*.lua"
+alwaysApply: false
+---
+
+# Dota 2 文件编码规范
+
+## 编码
+
+所有文件必须保存为 **UTF-8 无 BOM**。BOM（`EF BB BF`）会导致 KV 解析器报 `Unable to determine buffer encoding`。
+
+## XML 文件
+
+- 不加 `<?xml version="1.0" encoding="utf-8"?>` 声明（Panorama 会报 `duplicate root panel tag`）
+
+## KV3 文件
+
+`custom_net_tables.txt` 必须使用 KV3 格式，包含 header：
+
+```
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->
+{
+    custom_net_tables =
+    [
+        "game_state",
+    ]
+}
+```
+
+## 自定义物品 ID
+
+`npc_items_custom.txt` 中的物品 ID 必须使用 **90000+** 范围，避免与内置 ability ID 冲突。

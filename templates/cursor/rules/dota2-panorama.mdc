@@ -1,0 +1,45 @@
+---
+description: Dota 2 Panorama UI 开发规范，避免常见编译错误和不可见面板问题
+globs: "**/panorama/**"
+alwaysApply: false
+---
+
+# Panorama UI 开发规范
+
+## custom_ui_manifest.xml
+
+```xml
+<root>
+    <Panel>
+        <CustomUIElement type="Hud" layoutfile="file://{resources}/layout/custom_game/hud.xml" />
+    </Panel>
+</root>
+```
+
+- 不能有 `<?xml?>` 声明
+- `<CustomUIElement>` 必须被 `<Panel>` 包裹在 `<root>` 下
+
+## 布局文件根面板
+
+- `<root>` 直接子 `<Panel>` **不能有 `id` 属性**（会报 `Found root panel with 'id' attribute`）
+- 根面板 CSS **必须设置** `width: 100%; height: 100%;`，否则所有内容尺寸为 0 不可见
+
+```xml
+<root>
+    <Panel class="RootOuter" hittest="false">
+        <Panel id="MyActualRoot">...</Panel>
+    </Panel>
+</root>
+```
+
+## CSS 差异
+
+Panorama CSS 不是 Web CSS：
+- 用 `flow-children: down/right` 代替 `display: flex`
+- 用 `visibility: collapse` 代替 `display: none`
+- 用 `horizontal-align`/`vertical-align` 代替 `align-items`/`justify-content`
+- **不支持** `position`、`display`、`float`、`z-index`
+
+## 编译缓存
+
+修改 Panorama 文件后必须**完全关闭并重启 Workshop Tools**，否则引擎使用缓存的编译结果。
